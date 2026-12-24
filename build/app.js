@@ -1,9 +1,9 @@
 // Fingerplant Park Builder. You place pieces, it saves a small file, the game does the riding.
-import * as THREE from './lib/three.module.min.js?v=2612241442';
-import { KINDS, TABS, COLORS, STUFF, FLOORS, LIMITS, SIZES, sizeOf, outline, onFloor, isRail, expand, restOn, LIFT, endsOf, linkKind, cleanPark, cleanPiece, readPark, writePark, newId, foot, makeKit } from './kit/kit.js?v=2612241442';
-import { pieceMesh } from './kit/mesh.js?v=2612241442';
-import { check } from './check.js?v=2612241442';
-import { SAMPLE } from './sample.js?v=2612241442';
+import * as THREE from './lib/three.module.min.js?v=2612241503';
+import { KINDS, TABS, COLORS, STUFF, FLOORS, LIMITS, SIZES, sizeOf, outline, onFloor, isRail, expand, restOn, LIFT, endsOf, linkKind, cleanPark, cleanPiece, readPark, writePark, newId, foot, makeKit } from './kit/kit.js?v=2612241503';
+import { pieceMesh } from './kit/mesh.js?v=2612241503';
+import { check } from './check.js?v=2612241503';
+import { SAMPLE } from './sample.js?v=2612241503';
 const $ = s => document.querySelector(s), cl = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180, KEY = 'fingerplant-builder', cv = $('#view');
 const el = (t, o = {}, ...kids) => { const e = document.createElement(t); for (const k in o) k === 'on' ? Object.entries(o.on).forEach(([n, f]) => e.addEventListener(n, f)) : k in e && k !== 'list' ? e[k] = o[k] : e.setAttribute(k, o[k]); e.append(...kids); return e; };
 const mac = /Mac|iP/.test(navigator.platform), CTRL = mac ? '⌘' : 'Ctrl+';

@@ -20,7 +20,7 @@ function reel(cv, n, src, fit) {
       while (q.length && have - at >= sizes[0]) { const z = sizes.shift(); raw[q.shift()] = new Blob([buf.slice(at, at + z)], { type: 'image/webp' }); at += z; } open(); } };
   return { size() { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 3); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); draw(true); }, load() { if (go) return; go = true; pull().catch(() => {}); }, at(i) { want = Math.round(cl(i, 0, n - 1)); draw(); open(); } };
 }
-const tall = innerHeight > innerWidth * 1.05, film = reel($('#film'), 144, `media/film${tall ? '-tall' : ''}.bin`, 'cover'), park = reel($('#park'), 60, 'media/park.bin', 'contain');
+const tall = innerHeight > innerWidth * 1.05, film = reel($('#film'), 144, `media/film${tall ? '-tall' : ''}.bin?v=755233e8`, 'cover'), park = reel($('#park'), 60, 'media/park.bin?v=755233e8', 'contain');
 // where the scroll is, to which frame. It lingers on the wind-up, then lets the flip run
 const KEY = [[0, 0], [.10, 7], [.28, 26], [.52, 72], [.74, 112], [1, 143]], frame = p => { let i = 1; while (i < KEY.length - 1 && p > KEY[i][0]) i++; const [a, x] = KEY[i - 1], [b, y] = KEY[i]; return x + (y - x) * cl((p - a) / (b - a)); };
 const says = [...document.querySelectorAll('.say')].map(e => ({ e, at: e.dataset.at.split(',').map(Number) })), knob = $('#knob'), trail = $('#trail'), stick = $('.stick'), F = $('.film'), B = $('.build'), belts = [$('#b1'), $('#b2')], D = $('.decks'), nav = $('nav');

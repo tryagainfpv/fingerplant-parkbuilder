@@ -22,17 +22,17 @@ function reel(cv, n, src, fit) {
 }
 const tall = innerHeight > innerWidth * 1.05, film = reel($('#film'), 144, `media/film${tall ? '-tall' : ''}.bin`, 'cover'), park = reel($('#park'), 60, 'media/park.bin', 'contain');
 // where the scroll is, to which frame. It lingers on the wind-up, then lets the flip run
-const KEY = [[0, 0], [.12, 7], [.30, 26], [.50, 72], [.72, 112], [1, 143]], frame = p => { let i = 1; while (i < KEY.length - 1 && p > KEY[i][0]) i++; const [a, x] = KEY[i - 1], [b, y] = KEY[i]; return x + (y - x) * cl((p - a) / (b - a)); };
+const KEY = [[0, 0], [.10, 7], [.28, 26], [.52, 72], [.74, 112], [1, 143]], frame = p => { let i = 1; while (i < KEY.length - 1 && p > KEY[i][0]) i++; const [a, x] = KEY[i - 1], [b, y] = KEY[i]; return x + (y - x) * cl((p - a) / (b - a)); };
 const says = [...document.querySelectorAll('.say')].map(e => ({ e, at: e.dataset.at.split(',').map(Number) })), knob = $('#knob'), trail = $('#trail'), stick = $('.stick'), F = $('.film'), B = $('.build'), belts = [$('#b1'), $('#b2')], D = $('.decks'), nav = $('nav');
 const PATH = f => f < 9 ? [0, 0] : f < 24 ? [0, 34 * ease((f - 9) / 12)] : f < 31 ? [-25 * cl((f - 25) / 5), 34 - 62 * cl((f - 25) / 5)] : [-25 * (1 - ease((f - 40) / 14)), -28 * (1 - ease((f - 40) / 14))];
 const span = e => { const r = e.getBoundingClientRect(); return cl(-r.top / Math.max(1, r.height - innerHeight)); };
 function paint() {
-  tick = 0; const r = F.getBoundingClientRect(); nav.classList.toggle('solid', r.bottom < 90); if (r.bottom > -200) { const p = span(F), f = frame(p); film.at(f); for (const { e, at: [a, b] } of says) { const o = Math.min(a ? cl((p - a) / .035) : 1, cl((b - p) / .035)); e.style.opacity = o; e.classList.toggle('on', o > .01); e.style.transform = `translateY(${(p < a + .035 && a ? 1 - o : -(1 - o)) * 34}px)`; }
+  tick = 0; const r = F.getBoundingClientRect(); nav.classList.toggle('solid', r.bottom < 90); if (r.bottom > -200) { const p = span(F), to = frame(p); now += (to - now) * .2; if (Math.abs(to - now) < .4) now = to; else ask(); const f = now; film.at(f); for (const { e, at: [a, b] } of says) { const o = Math.min(a ? cl((p - a) / .035) : 1, cl((b - p) / .035)); e.style.opacity = o; e.classList.toggle('on', o > .01); e.style.transform = `translateY(${(p < a + .035 && a ? 1 - o : -(1 - o)) * 34}px)`; }
     const [x, y] = PATH(f); knob.setAttribute('transform', `translate(${x} ${y})`); trail.setAttribute('d', f > 10 && f < 58 ? 'M0 0' + (f < 25 ? `L0 ${y}` : `L0 34L${f < 31 ? x : -25} ${f < 31 ? y : -28}`) : ''); trail.style.opacity = f < 40 ? 1 : cl((58 - f) / 18); stick.style.opacity = cl((p - .02) / .06) * cl((.62 - p) / .06); }
   const b = B.getBoundingClientRect(); if (b.top < innerHeight * 1.2 && b.bottom > 0) { park.load(); park.at(cl((innerHeight * .75 - b.top) / (b.height - innerHeight * .55)) * 59); }
   const d = D.getBoundingClientRect(); if (d.top < innerHeight && d.bottom > 0) { const u = (innerHeight - d.top) / (innerHeight + d.height), w = belts[0].scrollWidth / 2; belts[0].style.transform = `translateX(${-w * (.04 + .5 * u)}px)`; belts[1].style.transform = `translateX(${-w * (.62 - .5 * u)}px)`; }
 }
-let tick = 0; const ask = () => { tick ||= requestAnimationFrame(paint); }, size = () => { film.size(); park.size(); ask(); };
+let tick = 0, now = 0; const ask = () => { tick ||= requestAnimationFrame(paint); }, size = () => { film.size(); park.size(); ask(); };
 if (still) { film.at(60); park.at(59); nav.classList.add('solid'); film.load(); park.load(); film.size(); park.size(); addEventListener('resize', () => { film.size(); park.size(); }); }
 else { addEventListener('scroll', ask, { passive: true }); addEventListener('resize', size); size(); film.load(); paint(); }
 }

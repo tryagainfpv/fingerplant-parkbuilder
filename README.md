@@ -1,6 +1,8 @@
-# Fingerplant Park Builder
-Build a fingerboard park in your browser, download it as a `.fpark` file, and ride it in [Fingerplant](https://onedadstudios.itch.io/fingerplant) under My Parks.
+# onedadstudios.com
+The One Dad Studios website. Plain files, no build step, served by GitHub Pages.
 
-Plain files, no build step. Turn on GitHub Pages for this folder and it runs.
+- `index.html` is the main page: one tile per game
+- `fingerplant/` is the Fingerplant page
+- `build/` is the Fingerplant Park Builder: build a fingerboard park in your browser and download it as a `.fpark` file
 
-Uses [three.js](https://threejs.org) (MIT License, copyright 2010-2024 three.js authors). Fonts: Anton and Permanent Marker, licenses in `img/`. Everything else copyright One Dad Studios.
+Uses [three.js](https://threejs.org) (MIT License, copyright 2010-2024 three.js authors). Fonts: Montserrat, Anton and Permanent Marker, licenses next to the font files. Everything else copyright One Dad Studios.

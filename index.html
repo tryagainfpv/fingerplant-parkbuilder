@@ -1,17 +1,26 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Fingerplant Park Builder</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Build your own fingerboard park, save it as a file, and ride it in Fingerplant.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17263c">
-<link rel="icon" href="img/icon.png"><link rel="stylesheet" href="style.css"></head><body>
-<canvas id="view" tabindex="0" aria-label="Your park. Drag pieces to move them, drag the floor to look around."></canvas><div id="marks"></div><div id="band" hidden></div>
-<header>
-  <div class="brand"><img src="img/logo.webp" alt="Fingerplant"><span>Park Builder</span></div>
-  <div class="bar mid"><button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button><button id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/></svg></button><i></i><button id="top" title="Look straight down (T)" aria-pressed="false">Top view</button><button id="setup" aria-expanded="false">Park</button><button id="tips" aria-expanded="false" hidden></button><button id="help" aria-label="Help" aria-expanded="false">?</button></div>
-  <div class="bar"><label class="nm"><span class="sr">Park name</span><input id="name" maxlength="28" spellcheck="false" autocomplete="off"></label><button id="open">Open</button><button id="save" class="go">Download</button></div>
-</header>
-<aside id="card" hidden></aside><section id="pop" class="paper" hidden></section>
-<div id="start" class="hint"><p>Drag a ramp onto the floor.</p><button id="sample">Or start with an example</button></div>
-<footer><nav id="tabs" role="tablist"></nav><div id="shelf"></div></footer>
-<div id="toast" role="status"></div><input id="file" type="file" accept=".fpark" hidden>
-<noscript>The Park Builder needs JavaScript.</noscript><script type="module" src="app.js"></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><title>One Dad Studios</title>
+<meta name="description" content="Games from One Dad Studios."><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#140f24">
+<meta property="og:title" content="One Dad Studios"><meta property="og:description" content="Games from One Dad Studios."><meta property="og:image" content="https://onedadstudios.com/games/share.jpg"><meta property="og:url" content="https://onedadstudios.com/"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="fingerplant/media/icon.png">
+<style>
+@font-face{font-family:Mont;src:url(fingerplant/media/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Mont;src:url(fingerplant/media/montserrat-latin-wght-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
+:root{color-scheme:dark;--night:#140f24;--yellow:#ffd21a;--pink:#ff3557;--g:max(5vw,18px)}*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:var(--night);color:#fff;font:500 17px/1.5 Mont,Montserrat,Verdana,sans-serif}
+header{padding:clamp(26px,4.5vh,56px) var(--g) 0;text-align:center}header img{width:clamp(190px,24vw,330px);height:auto;display:inline-block;animation:in .55s cubic-bezier(.2,1.5,.4,1)}@keyframes in{from{transform:scale(.7) rotate(-6deg)}}
+/* one tile per game: copy the <a class="game"> block to add the next one. One game fills the row, more sit side by side */
+.games{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:clamp(20px,2.4vw,36px);width:100%;max-width:1500px;margin:0 auto;padding:clamp(28px,4.5vh,52px) var(--g) clamp(34px,6vh,64px)}
+.game{position:relative;display:grid;align-items:end;min-height:min(62vh,640px);overflow:hidden;color:#fff;text-decoration:none;background:#0c0817;box-shadow:9px 9px 0 var(--pink);transition:translate .16s,box-shadow .16s}.game:hover{translate:5px 5px;box-shadow:4px 4px 0 var(--pink)}.game:focus-visible{outline:4px solid var(--yellow);outline-offset:4px}
+.game video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%;transition:scale .5s}.game:hover video{scale:1.04}.game::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0c0817f2,#0c081790 30%,#0c081700 62%)}
+.game div{position:relative;z-index:1;padding:clamp(20px,3vw,44px)}.game img{width:clamp(170px,24vw,330px);height:auto;display:block;margin-bottom:14px}.game p{font-size:clamp(17px,1.5vw,21px);max-width:28em}.game b{display:inline-flex;align-items:center;min-height:48px;margin-top:18px;padding:0 24px;background:var(--yellow);color:var(--night);font-weight:800;font-style:italic;font-size:18px;transform:skewX(-8deg)}
+footer{padding:0 var(--g) 28px;text-align:center;font-size:15px}footer a{color:inherit;display:inline-block;padding:10px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><h1>One Dad Studios</h1><img src="fingerplant/media/1ds.webp" alt="" width="720" height="454"></header>
+<main class="games">
+  <a class="game" href="fingerplant/"><video muted loop playsinline autoplay poster="games/fingerplant.jpg" src="games/fingerplant.mp4" aria-hidden="true"></video><div><img src="games/fingerplant-logo.webp" alt="Fingerplant" width="1152" height="849"><p>A fun new way to fingerboard.</p><b>See the game</b></div></a>
+</main>
+<footer><a href="https://onedadstudios.itch.io">One Dad Studios on itch.io</a></footer>
+<script>if (matchMedia('(prefers-reduced-motion:reduce)').matches) document.querySelectorAll('video').forEach(v => { v.autoplay = false; v.pause(); });</script>
+</body></html>

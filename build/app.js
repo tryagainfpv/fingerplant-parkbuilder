@@ -1,9 +1,9 @@
 // Fingerplant Park Builder. You place pieces, it saves a small file, the game does the riding.
-import * as THREE from './lib/three.module.min.js?v=2612241422';
-import { KINDS, TABS, COLORS, STUFF, FLOORS, LIMITS, SIZES, sizeOf, outline, onFloor, isRail, expand, cleanPark, cleanPiece, readPark, writePark, newId, foot, makeKit } from './kit/kit.js?v=2612241422';
-import { pieceMesh } from './kit/mesh.js?v=2612241422';
-import { check } from './check.js?v=2612241422';
-import { SAMPLE } from './sample.js?v=2612241422';
+import * as THREE from './lib/three.module.min.js?v=2612241429';
+import { KINDS, TABS, COLORS, STUFF, FLOORS, LIMITS, SIZES, sizeOf, outline, onFloor, isRail, expand, cleanPark, cleanPiece, readPark, writePark, newId, foot, makeKit } from './kit/kit.js?v=2612241429';
+import { pieceMesh } from './kit/mesh.js?v=2612241429';
+import { check } from './check.js?v=2612241429';
+import { SAMPLE } from './sample.js?v=2612241429';
 const $ = s => document.querySelector(s), cl = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180, KEY = 'fingerplant-builder', cv = $('#view');
 const el = (t, o = {}, ...kids) => { const e = document.createElement(t); for (const k in o) k === 'on' ? Object.entries(o.on).forEach(([n, f]) => e.addEventListener(n, f)) : k in e && k !== 'list' ? e[k] = o[k] : e.setAttribute(k, o[k]); e.append(...kids); return e; };
 const mac = /Mac|iP/.test(navigator.platform), CTRL = mac ? '⌘' : 'Ctrl+';
@@ -65,7 +65,7 @@ const level = (q, v, d) => { for (const o of park.pieces) if (o !== q && o.h && 
 // put one end of a table, a book or a ledge on something and it leans there
 const auto = new WeakSet(); function prop(q) {
   if (!KINDS[q.t].p.up) return; const k = makeKit({ ...park, pieces: park.pieces.filter(o => o !== q) }), [L] = foot(q), a = q.r * RAD, c = Math.cos(a), s = Math.sin(a), at = u => k.height(q.x + u * c, q.z + u * s), N = 24, P = Array.from({ length: N + 1 }, (_, i) => { const u = (i / N - .5) * (L - .02); return [u, at(u)]; }), A = P[0][1], B = P[N][1];
-  if (Math.abs(A - B) < .008) { if (auto.has(q)) { q.up = 0; auto.delete(q); } return; } const R = A > B ? P.map(([u, h]) => [-u, h]).reverse() : P, lo = R[0][1]; let k2 = 0; for (const [u, h] of R) { const r = u + L / 2; if (r > L * .12) k2 = Math.max(k2, (h - lo) / r); else if (h > lo + .006) return; } const up = Math.round(k2 * L * 200) / 200; if (up < .008 || up > .4) return; if (A > B) q.r = (q.r + 180) % 360; q.up = up; auto.add(q);
+  if (Math.abs(A - B) < .008) { if (auto.has(q)) { q.up = 0; auto.delete(q); } return; } const R = A > B ? P.map(([u, h]) => [-u, h]).reverse() : P, lo = R[0][1]; let k2 = 0; for (const [u, h] of R) { const r = u + L / 2; if (r > L * .12) k2 = Math.max(k2, (h - lo) / r); else if (h > lo + .006) return; } const up = Math.max(.005, Math.round((k2 * L - ({ table: .062, bench: .05 }[q.t] || 0)) * 200) / 200); if (k2 * L < .008 || up > .4) return; if (A > B) q.r = (q.r + 180) % 360; q.up = up; auto.add(q);
 }
 // the round grips on the ends of a piece: pull one and that end moves
 const SIDE = { l: [1, 0], w: [0, 1] }, knobs = [], handles = q => { if (q === park.start) return []; const [l, w] = foot(q), a = q.r * RAD, c = Math.cos(a), s = Math.sin(a), out = []; for (const k of ['l', 'w']) { const d = KINDS[q.t].p[k]; if (!d || d[0] === 'Size') continue; for (const g of [1, -1]) { const [i, j] = SIDE[k], u = i * g * (l / 2 + .055), v = j * g * (w / 2 + .055); out.push({ k, g, x: q.x + u * c - v * s, z: q.z + u * s + v * c }); } } return out; };

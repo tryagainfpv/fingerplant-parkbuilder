@@ -178,6 +178,8 @@ export function expand(q, x0 = q.x, z0 = q.z, deg = q.r, y = 0) {
     p.ramp = (X, Z) => { const [a, b] = p.loc(X, Z), d = t - g(a, b); if (d < -.03 || d > E) return null; const k = (a > b) === !out; return { n: k ? [-p.cx, -p.cz] : [p.cz, -p.cx], depth: d, out: dk >= .08 ? .10 : 0, top: y + H, ...(dk >= .08 ? { lazy: true } : {}) }; }; const [a, b] = out ? [t + .004, S - .004] : [.004, t - .004]; lip('coping', [[t - m, a - m, H, -1, 0], [t - m, b - m, H, -1, 0]]); lip('coping', [[a - m, t - m, H, 0, -1], [b - m, t - m, H, 0, -1]]); return p; };
   // something turned on a lathe: P is [how far out, how high] from the middle outward
   const rev = (P, o = {}, u = 0, v = 0) => { const R = P[P.length - 1][0]; return add('rev', u, v, 0, 2 * R, 2 * R, { H: Math.max(...P.map(p => p[1])), cv: P, at: (a, b) => { const d = Math.hypot(a - R, b - R); return d > R ? 0 : lerpP(P, d); }, ...o }); };
+  // a table or bench tipped up: its low end is right down on the ground, so you can roll up it. a and b are the heights of the two ends
+  const tip = (v, L, W, a, b, nm, slab) => { const k = (b - a) / L, z = a < .001 ? (.001 - a) / k : 0, p = add('box', 0, v, 0, L, W, { H: a, sh: k, slab, low: z, prof: z ? [[0, 0], [z, .001], [L, b]] : [[0, a], [L, b]] }); sides({ ...p, L: L - z, lu: z / 2, H: a + k * z }, nm); return p; };
   const onTop = (l, h) => { if (q.o === 2) { const p = box(0, 0, l * .84, .15, .042, { dy: h, c: 'white', strip: 1 }), f = p.at; p.at = u => h + f(u); p.y0 = h; sides(p, 'ledge'); } };
   const [L, Wd] = foot(q), h = q.h;
   switch (q.t) {
@@ -199,8 +201,8 @@ export function expand(q, x0 = q.x, z0 = q.z, deg = q.r, y = 0) {
     case 'ledge': sides(box(0, 0, q.l, q.w, h, { strip: 1 }), 'ledge', q.w > .2); break;
     case 'pad': sides(box(0, 0, q.l, q.w, h, { strip: 1 }), 'manual pad', 1); break;
     case 'curb': sides(box(0, 0, q.l, .10, .028), 'curb'); break;
-    case 'bench': sides(box(0, 0, q.l, .18, .062, { slab: .012 }), 'bench'); break;
-    case 'table': sides(box(0, 0, .8, .25, .072, { slab: .010 }), 'picnic table'); for (const s of [-1, 1]) sides(box(0, s * .195, .8, .076, .038, { slab: .009 }), 'bench'); break;
+    case 'bench': if (q.up) { tip(0, q.l, .18, .012, .062 + q.up, 'bench', .012); break; } sides(box(0, 0, q.l, .18, .062, { slab: .012 }), 'bench'); break;
+    case 'table': if (q.up) { tip(0, .8, .25, .010, .072 + q.up, 'picnic table', .010); for (const s of [-1, 1]) tip(s * .195, .8, .076, -.024, .038 + q.up, 'bench', .009); break; } sides(box(0, 0, .8, .25, .072, { slab: .010 }), 'picnic table'); for (const s of [-1, 1]) sides(box(0, s * .195, .8, .076, .038, { slab: .009 }), 'bench'); break;
     case 'ext': { const e = (h + q.e) * 1.2247 + q.d, g = Math.min(q.g, q.w - .3), w = (q.w - g) / 2, dk = e - h * 1.2247; qp(0, 0, 0, g, h + q.e, q.d, { c: 'white' }); qp(0, -(g + w) / 2, 0, w, h, dk); qp(0, (g + w) / 2, 0, w, h, dk); break; }
     case 'channel': { const w = (q.w - q.g) / 2; qp(0, -(q.g + w) / 2, 0, w, h, q.d); qp(0, (q.g + w) / 2, 0, w, h, q.d); prof([[0, 0], [AP + h * 1.2247, h], [L, h]], q.g, { c: 'white' }); break; }
     case 'dhalf': { const e = AP + h * 1.2247, a = e + .014, b = e + q.d; qp(-a / 2, 0, 0, q.w, h, .014, { spine: 1, c: 'orange' }); qp(a / 2, 0, 2, q.w, h, .014, { spine: 1, c: 'orange' }); qp(a + q.g + b / 2, 0, 0, q.w, h, q.d); qp(-a - q.g - b / 2, 0, 2, q.w, h, q.d); break; }

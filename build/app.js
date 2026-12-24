@@ -1,16 +1,16 @@
 // Fingerplant Park Builder. You place pieces, it saves a small file, the game does the riding.
-import * as THREE from './lib/three.module.min.js';
-import { KINDS, TABS, COLORS, STUFF, FLOORS, LIMITS, SIZES, sizeOf, outline, onFloor, isRail, expand, cleanPark, cleanPiece, readPark, writePark, newId, foot, makeKit } from './kit/kit.js';
-import { pieceMesh } from './kit/mesh.js';
-import { check } from './check.js';
-import { SAMPLE } from './sample.js';
+import * as THREE from './lib/three.module.min.js?v=2612241422';
+import { KINDS, TABS, COLORS, STUFF, FLOORS, LIMITS, SIZES, sizeOf, outline, onFloor, isRail, expand, cleanPark, cleanPiece, readPark, writePark, newId, foot, makeKit } from './kit/kit.js?v=2612241422';
+import { pieceMesh } from './kit/mesh.js?v=2612241422';
+import { check } from './check.js?v=2612241422';
+import { SAMPLE } from './sample.js?v=2612241422';
 const $ = s => document.querySelector(s), cl = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180, KEY = 'fingerplant-builder', cv = $('#view');
 const el = (t, o = {}, ...kids) => { const e = document.createElement(t); for (const k in o) k === 'on' ? Object.entries(o.on).forEach(([n, f]) => e.addEventListener(n, f)) : k in e && k !== 'list' ? e[k] = o[k] : e.setAttribute(k, o[k]); e.append(...kids); return e; };
 const mac = /Mac|iP/.test(navigator.platform), CTRL = mac ? '⌘' : 'Ctrl+';
 
 // ---------- the scene
 const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: false }); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.02;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, .05, 80); scene.background = new THREE.Color('#33465f'); scene.fog = new THREE.Fog('#33465f', 14, 34);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, .05, 140); scene.background = new THREE.Color('#33465f'); scene.fog = new THREE.Fog('#33465f', 14, 34);
 { const r = new THREE.Scene(), b = (x, y, z, w, h, d, c, k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); r.add(m); }; b(0, 2, 0, 12, 6, 12, '#8794a8', .55); for (const x of [-3, 0, 3]) b(x, 4.6, 0, .5, .1, 7, '#fff3df', 14); b(-5.8, 2.5, 0, .1, 2, 5, '#dcebff', 5); const p = new THREE.PMREMGenerator(ren); scene.environment = p.fromScene(r, .03).texture; p.dispose(); scene.environmentIntensity = .62; }
 const sun = new THREE.DirectionalLight('#fff4e2', 2.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .004; sun.shadow.radius = 3; scene.add(sun, sun.target, new THREE.HemisphereLight('#eaf1ff', '#a08a6c', .55));
 const TL = new THREE.TextureLoader(), tx = (f, k, lin) => { const t = TL.load('img/' + f, () => dirty()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(k, k); t.anisotropy = 8; if (!lin) t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -77,10 +77,10 @@ function stretch(e) { const m = act, p = spot(e, m.y); if (!p) return; const d =
 const eye = { x: 3, z: 2, d: 6.5, a: -1.08, e: .72 }, now = { ...eye }; let topDown = false, keep = null;
 function aim() { scene.fog.near = now.d * 1.3 + 7; scene.fog.far = now.d * 1.3 + 27; const f = cl(1 - (footH() / innerHeight), .5, 1); cam.aspect = innerWidth / innerHeight; cam.setViewOffset(innerWidth, innerHeight, 0, (1 - f) * innerHeight / 2, innerWidth, innerHeight); const e = cl(now.e, .08, 1.5707), c = Math.cos(e); cam.position.set(now.x + Math.cos(now.a) * c * now.d, Math.sin(e) * now.d, now.z - Math.sin(now.a) * c * now.d); cam.up.set(-Math.cos(now.a) * Math.sin(e), Math.cos(e) + 1e-4, Math.sin(now.a) * Math.sin(e)).normalize(); cam.lookAt(now.x, 0, now.z); cam.updateMatrixWorld(); }
 const footH = () => $('footer').offsetHeight; function home() { const [X, Z] = park.size; eye.x = X / 2; eye.z = Z / 2; eye.a = -Math.PI / 2 + .42; eye.e = .78; fit(); }
-function fit() { const [X, Z] = park.size, was = { ...now }, lo = innerHeight - footH() - 44; Object.assign(now, eye); for (now.d = 2; now.d < 30; now.d *= 1.04) { aim(); if ([[0, 0], [X, 0], [X, Z], [0, Z]].every(([x, z]) => { const [a, b, c] = screen(x, 0, z); return c < 1 && a > 14 && a < innerWidth - 14 && b > 74 && b < lo; })) break; } eye.d = now.d; Object.assign(now, was); }
+function fit() { const [X, Z] = park.size, was = { ...now }, lo = innerHeight - footH() - 44; Object.assign(now, eye); for (now.d = 2; now.d < 60; now.d *= 1.04) { aim(); if ([[0, 0], [X, 0], [X, Z], [0, Z]].every(([x, z]) => { const [a, b, c] = screen(x, 0, z); return c < 1 && a > 14 && a < innerWidth - 14 && b > 74 && b < lo; })) break; } eye.d = now.d; Object.assign(now, was); }
 function lookDown(on) { topDown = on; if (on) { if (eye.e < 1.56) keep = { a: eye.a, e: eye.e }; eye.a = -Math.PI / 2; eye.e = Math.PI / 2; eye.x = park.size[0] / 2; eye.z = park.size[1] / 2; fit(); } else if (keep) Object.assign(eye, keep); $('#top').setAttribute('aria-pressed', on); dirty(); }
 const pan = (dx, dy) => { const k = eye.d * 2 * Math.tan(cam.fov * RAD / 2) / innerHeight, s = Math.sin(eye.a), c = Math.cos(eye.a), v = dy / Math.max(.35, Math.sin(eye.e)); eye.x += (dx * s - v * c) * k; eye.z += (dx * c + v * s) * k; eye.x = cl(eye.x, -1, park.size[0] + 1); eye.z = cl(eye.z, -1, park.size[1] + 1); dirty(); };
-const zoom = k => { eye.d = cl(eye.d * k, .7, 24); dirty(); };
+const zoom = k => { eye.d = cl(eye.d * k, .7, 48); dirty(); };
 let want = 3; function dirty() { want = 3; } function tick() { requestAnimationFrame(tick); let m = 0; for (const k in eye) { const d = eye[k] - now[k]; if (Math.abs(d) > 1e-4) { now[k] += d * .24; m = 1; } else now[k] = eye[k]; } if (m) want = 3; if (want-- <= 0) return; aim(); placeMarks(); ren.render(scene, cam); }
 function size() { ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(innerWidth, innerHeight, false); dirty(); }
 

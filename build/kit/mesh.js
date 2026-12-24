@@ -1,5 +1,5 @@
 // The shape of every piece, as plain triangle lists sorted by material: a colour name, or 'metal'. Built around the piece's own middle; whoever draws it moves it into place.
-import { expand, foot, outline } from './kit.js';
+import { expand, foot, outline } from './kit.js?v=2612241422';
 const PI = Math.PI, cl = (x, a, b) => Math.max(a, Math.min(b, x)), B = .0014;
 export function pieceMesh(q) {
   const E = expand(q, 0, 0, 0, 0), M = {}, bag = m => M[m] ||= { p: [], n: [], t: [], i: [] }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };

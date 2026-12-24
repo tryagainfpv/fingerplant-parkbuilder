@@ -1,5 +1,5 @@
 // Ride warnings. Not a verdict, just the things that usually spoil a park, worked out from how fast the board rolls and how high it pops.
-import { foot, KINDS, isRail } from './kit/kit.js?v=2612241503';
+import { foot, KINDS, isRail } from './kit/kit.js?v=2612241850';
 const POP = .11, V = 1.1, G = 2.55, RUN = .35;
 export function check(park, kit) {
   const out = [], { height, X1, Z1, SETS } = kit, say = (i, text, x, z) => { const q = i < 0 ? { x: park.start[0], z: park.start[1] } : park.pieces[i]; x ??= q.x; z ??= q.z; out.push({ i, text, x, z, y: height(x, z) }); };

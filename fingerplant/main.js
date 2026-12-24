@@ -4,17 +4,21 @@ const DECKS = 'house ramen abduction lemons blueprint folk subway pinball moth s
 $('#b1').innerHTML = row(DECKS.slice(0, 14)); $('#b2').innerHTML = row(DECKS.slice(14));
 
 // a film you scroll through: a run of still frames on a canvas. The coarse ones load first, so it moves straight away and sharpens up
-function reel(cv, n, src, fit, lift = 0) {
-  const im = new Array(n), g = cv.getContext('2d'); let want = 0, shown = -1, go = false, q = []; const seen = new Set(); for (let s = 16; s >= 1; s >>= 1) for (let i = 0; i < n; i += s) if (!seen.has(i)) { seen.add(i); q.push(i); }
-  const near = () => { for (let d = 0; d < n; d++) { if (im[want - d]) return want - d; if (im[want + d]) return want + d; } return -1; };
-  const draw = force => { const i = near(); if (i < 0 || (i === shown && !force)) return; shown = i; const a = im[i], W = cv.width, H = cv.height, k = (fit === 'cover' ? Math.max : Math.min)(W / a.width, H / a.height); g.clearRect(0, 0, W, H); g.drawImage(a, (W - a.width * k) / 2, (H - a.height * k) / 2 - H * lift, a.width * k, a.height * k); };
-  const add = (i, bytes) => { const a = new Image(); a.onload = () => { im[i] = a; if (Math.abs(i - want) < 17) draw(); }; a.src = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' })); };
+function reel(cv, n, src, fit) {
+  const raw = new Array(n), pic = new Map(), g = cv.getContext('2d'), q = [], seen = new Set(), WIN = 6; let want = 0, shown = -1, go = false, busy = 0;
+  for (let s = 16; s >= 1; s >>= 1) for (let i = 0; i < n; i += s) if (!seen.has(i)) { seen.add(i); q.push(i); }
+  const draw = force => { let i = -1; for (const k of pic.keys()) if (i < 0 || Math.abs(k - want) < Math.abs(i - want)) i = k; if (i < 0 || (i === shown && !force)) return; shown = i; const a = pic.get(i), W = cv.width, H = cv.height, k = (fit === 'cover' ? Math.max : Math.min)(W / a.width, H / a.height); g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, W, H); g.drawImage(a, (W - a.width * k) / 2, (H - a.height * k) / 2, a.width * k, a.height * k); };
+  // only the frames around the scroll are unpacked, off the main thread, so big pictures stay smooth and light on memory. Every 24th stays ready for fast flicks
+  const open = () => { while (busy < 3) { let i = -1; for (let d = 0; d <= WIN && i < 0; d++) for (const k of [want + d, want - d]) if (raw[k] && !pic.has(k)) { i = k; break; }
+      if (i < 0) for (let k = 0; k < n; k += 24) if (raw[k] && !pic.has(k)) { i = k; break; }
+      if (i < 0) { let near = -1; for (let k = 0; k < n; k++) if (raw[k] && (near < 0 || Math.abs(k - want) < Math.abs(near - want))) near = k; if (near < 0 || pic.has(near)) return; i = near; }
+      const r = raw[i]; raw[i] = null; busy++; createImageBitmap(r).then(a => { pic.set(i, a); for (const [k, x] of pic) if (k % 24 && k !== shown && k !== i && Math.abs(k - want) > WIN + 3) { pic.delete(k); x.close(); } draw(); }).catch(() => {}).finally(() => { raw[i] = r; busy--; open(); }); } };
   // one download, read as it arrives: first the sizes, then frame after frame
   const pull = async () => { const r = (await fetch(src)).body.getReader(); let buf = new Uint8Array(1 << 20), have = 0, at = 0, sizes = null; const head = 4 + n * 4;
     for (;;) { const { done, value } = await r.read(); if (done) return; if (have + value.length > buf.length) { const live = buf.subarray(at, have), b = new Uint8Array(Math.max(1 << 20, (live.length + value.length) * 2)); b.set(live); buf = b; have = live.length; at = 0; } buf.set(value, have); have += value.length;
       if (!sizes) { if (have < head) continue; const v = new DataView(buf.buffer); sizes = q.map((_, k) => v.getUint32(4 + k * 4, true)); at = head; }
-      while (q.length && have - at >= sizes[0]) { const z = sizes.shift(); add(q.shift(), buf.slice(at, at + z)); at += z; } } };
-  return { size() { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); draw(true); }, load() { if (go) return; go = true; pull().catch(() => {}); }, at(i) { want = Math.round(cl(i, 0, n - 1)); draw(); } };
+      while (q.length && have - at >= sizes[0]) { const z = sizes.shift(); raw[q.shift()] = new Blob([buf.slice(at, at + z)], { type: 'image/webp' }); at += z; } open(); } };
+  return { size() { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 3); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); draw(true); }, load() { if (go) return; go = true; pull().catch(() => {}); }, at(i) { want = Math.round(cl(i, 0, n - 1)); draw(); open(); } };
 }
 const tall = innerHeight > innerWidth * 1.05, film = reel($('#film'), 144, `media/film${tall ? '-tall' : ''}.bin`, 'cover'), park = reel($('#park'), 60, 'media/park.bin', 'contain');
 // where the scroll is, to which frame. It lingers on the wind-up, then lets the flip run

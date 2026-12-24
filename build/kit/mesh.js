@@ -1,7 +1,7 @@
 // The shape of every piece, as plain triangle lists sorted by material: a colour name, or 'metal'. Built around the piece's own middle; whoever draws it moves it into place.
-import { expand, foot, outline } from './kit.js?v=2612241432';
+import { expand, foot, outline } from './kit.js?v=2612241442';
 const PI = Math.PI, cl = (x, a, b) => Math.max(a, Math.min(b, x)), B = .0014;
-export function pieceMesh(q) {
+export function pieceMesh(q, drop = 0) {
   const E = expand(q, 0, 0, 0, 0), M = {}, bag = m => M[m] ||= { p: [], n: [], t: [], i: [] }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
   // a four-cornered face. It always ends up facing the way n says
   const quad = (m, a, b, c, d, n, N, T) => { const g = bag(m), o = g.p.length / 3, f = cross(sub(b, a), sub(c, a)), h = Math.hypot(...f) < 1e-12 ? cross(sub(c, a), sub(d, a)) : f, w = n || unit(h), L = [a, b, c, d]; L.forEach((v, k) => { g.p.push(...v); const q = N ? N[k] : w; g.n.push(...q); const A = Math.abs(q[1]) > .5 ? [v[0], v[2]] : Math.abs(q[0]) > Math.abs(q[2]) ? [v[2], v[1]] : [v[0], v[1]]; g.t.push(...(T ? T[k] : A)); }); const s = h[0] * w[0] + h[1] * w[1] + h[2] * w[2] >= 0; g.i.push(...(s ? [o, o + 1, o + 2, o, o + 2, o + 3] : [o, o + 2, o + 1, o, o + 3, o + 2])); };
@@ -33,6 +33,7 @@ export function pieceMesh(q) {
     basin: (p, P) => lathe(p.c, p.vis, p.L / 2, p.L / 2, P, { K: 40, mat: (i, m) => i === 0 ? 'water' : m }),
     spout: (p, P) => { lathe(p.c, p.vis, p.L / 2, p.L / 2, P, { K: 28, mat: (i, m) => i === 0 ? 'water' : m }); const c = p.L / 2, t = p.H; tube('water', [P(c, t - .008, c), P(c, t + .014, c), P(c, t + .026, c)], .0035, false, 6); },
   };
+  if (drop > .002) for (const p of E.parts) { if (p.y0) continue; const { P, N } = turn({ ...p, sh: 0 }), i = .004; if (p.t === 'rev') lathe('wood', [[p.L / 2 - i, 0], [p.L / 2 - i, -drop]], p.L / 2, p.L / 2, P); else if (p.t === 'arc') { const K = 20, g = (k, r, y) => { const a = k / K * PI / 2; return P(r * Math.cos(a), y, r * Math.sin(a)); }; for (let k = 0; k < K; k++) for (const [r, s] of [[p.L - i, 1], [p.F + i, -1]]) { const a = (k + .5) / K * PI / 2; quad('wood', g(k, r, -drop), g(k + 1, r, -drop), g(k + 1, r, 0), g(k, r, 0), N(s * Math.cos(a), 0, s * Math.sin(a))); } } else slab('wood', i, p.L - i, -drop, .0004, i, p.W - i, P, N); }
   for (const p of E.parts) {
     const { P, N } = turn(p), m = p.c, W = p.W, L = p.L, dy = p.y0 || 0;
     if (p.deco) { DECO[p.deco](p, P, N); continue; }
@@ -56,7 +57,7 @@ export function pieceMesh(q) {
     const e0 = Q[0][1], e1 = Q[Q.length - 1][1]; if (e0 > dy + .0005) quad(m, P(0, dy, 0), P(0, dy, W), P(0, e0, W), P(0, e0, 0), N(-1, 0, 0)); if (e1 > dy + .0005) quad(m, P(L, dy, 0), P(L, dy, W), P(L, e1, W), P(L, e1, 0), N(1, 0, 0));
     if (p.strip) for (const s of [0, 1]) for (let i = 1; i < Q.length; i++) { const [u0, h0] = Q[i - 1], [u1, h1] = Q[i], v = s ? W : 0, w = s ? W - .0065 : .0065, o = s ? W + .0006 : -.0006, t = .0007, n = nr[i - 1]; if (u1 - u0 < .002) continue; quad('metal', P(u0, h0 + t, w), P(u1, h1 + t, w), P(u1, h1 + t, o), P(u0, h0 + t, o), N(n[0], n[1], 0)); quad('metal', P(u0, h0 + t, o), P(u1, h1 + t, o), P(u1, h1 - .0075, o), P(u0, h0 - .0075, o), N(0, 0, s ? 1 : -1)); }
   }
-  const ground = (x, z) => { let y = 0; for (const p of E.parts) if (p.inn(x, z)) y = Math.max(y, p.h(x, z)); return y; };
+  const ground = (x, z) => { let y = E.parts.length ? 0 : -drop; for (const p of E.parts) if (p.inn(x, z)) y = Math.max(y, p.h(x, z)); return y; };
   for (const t of E.tubes) { const r = .0046, P = t.loc.map(([x, y, z]) => [x, y - r, z]), m = t.c; if (t.closed) tube(m, P.slice(0, -1), r, true); else tube(m, P, t.sq ? .0062 : r, false, t.sq ? 4 : 8); if (t.hoop) { for (const e of [P[0], P[P.length - 1]]) { const g = ground(e[0], e[2]); tube(m, [[e[0], g, e[2]], e], r, false); slab(m, e[0] - .011, e[0] + .011, g, g + .0022, e[2] - .011, e[2] + .011, (x, y, z) => [x, y, z], (x, y, z) => [x, y, z]); } continue; } let L = 0; const S = P.map((p, i) => L += i ? Math.hypot(...sub(p, P[i - 1])) : 0), k = t.closed ? Math.max(3, Math.round(L / .6)) : Math.max(1, Math.round((L - .12) / .55)); for (let i = 0; i <= k - (t.closed ? 1 : 0); i++) { const s = t.closed ? L * i / k : .06 + (L - .12) * i / k; let j = 1; while (j < P.length - 1 && S[j] < s) j++; const f = (s - S[j - 1]) / (S[j] - S[j - 1] || 1), q = P[j - 1].map((v, c) => v + (P[j][c] - v) * f), g = ground(q[0], q[2]); if (q[1] - g < .012) continue; tube(m, [[q[0], g, q[2]], [q[0], q[1], q[2]]], .0032, false, 6); slab(m, q[0] - .011, q[0] + .011, g, g + .0022, q[2] - .011, q[2] + .011, (x, y, z) => [x, y, z], (x, y, z) => [x, y, z]); } }
   if (E.parts[0] && E.parts[0].cap) { const p = E.parts[0], { P, N } = turn(p); slab('metal', p.L - .0065, p.L + .0006, p.H - .0075, p.H + .0007, 0, p.W, P, N); }
   for (const l of E.lips) if (l.name !== 'spine' || l.loc[0][3] < 0) tube('metal', l.loc.map(([u, v, h, a, b]) => [u + a * .001, h + .0018, v + b * .001]), .0042, l.closed);

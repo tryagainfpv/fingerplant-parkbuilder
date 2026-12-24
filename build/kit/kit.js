@@ -112,19 +112,20 @@ export function onFloor(p, x, z, hx = 0, hz = 0) { const [X, Z] = p.size; x = 2 
 const num = (v, a, b, d) => typeof v === 'number' && Number.isFinite(v) ? Math.round(cl(v, a, b) * 1000) / 1000 : d;
 const words = (v, n) => typeof v === 'string' ? Array.from(v.slice(0, 400).normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}<>]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, n).join('') : '';
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');
+export const LIFT = 1; // the highest a piece can be raised off the floor
 export function cleanPiece(q, X = 14, Z = 10) {
   if (!q || typeof q !== 'object' || typeof q.t !== 'string' || !has(KINDS, q.t)) return null; const k = KINDS[q.t], o = { t: q.t, x: num(q.x, 0, X, X / 2), z: num(q.z, 0, Z, Z / 2), r: Math.round(((num(q.r, -3600, 3600, 0) % 360) + 360) % 360) % 360, c: typeof q.c === 'string' && has(COLORS, q.c) ? q.c : k.c };
-  for (const f in k.p) { const d = k.p[f]; o[f] = Array.isArray(d[1]) ? Math.round(num(q[f], 0, d[1].length - 1, d[2])) : d[4] === 1 ? Math.round(num(q[f], d[1], d[2], d[3])) : num(q[f], d[1], d[2], d[3]); } return o;
+  for (const f in k.p) { const d = k.p[f]; o[f] = Array.isArray(d[1]) ? Math.round(num(q[f], 0, d[1].length - 1, d[2])) : d[4] === 1 ? Math.round(num(q[f], d[1], d[2], d[3])) : num(q[f], d[1], d[2], d[3]); } if (typeof q.y === 'number' && Number.isFinite(q.y)) o.y = num(q.y, 0, LIFT, 0); return o;
 }
 export function cleanPark(j) {
   const X = num(j.size && j.size[0], ...LIMITS.x, 6), Z = num(j.size && j.size[1], ...LIMITS.z, 4), s = Array.isArray(j.start) ? j.start : [], cut = Array.isArray(j.cut) && X >= 4 && Z >= 4 ? [num(j.cut[0], 1.5, X - 1.5, X / 2), num(j.cut[1], 1.5, Z - 1.5, Z / 2)] : null, st = onFloor({ size: [X, Z], cut }, num(s[0], 0, X, .4), num(s[1], 0, Z, Z / 2), .1, .1);
-  return { fingerplant: 2, id: typeof j.id === 'string' && /^[a-z0-9]{6,24}$/.test(j.id) ? j.id : newId(), name: words(j.name, LIMITS.name) || 'My park', by: words(j.by, LIMITS.by), size: [X, Z], ...(cut ? { cut } : {}), floor: typeof j.floor === 'string' && has(FLOORS, j.floor) ? j.floor : 'maple',
+  return { fingerplant: Array.isArray(j.pieces) && j.pieces.some(q => q && typeof q.y === 'number') ? 3 : 2, id: typeof j.id === 'string' && /^[a-z0-9]{6,24}$/.test(j.id) ? j.id : newId(), name: words(j.name, LIMITS.name) || 'My park', by: words(j.by, LIMITS.by), size: [X, Z], ...(cut ? { cut } : {}), floor: typeof j.floor === 'string' && has(FLOORS, j.floor) ? j.floor : 'maple',
     start: [...st, Math.round(num(s[2], -3600, 3600, 0)) % 360], pieces: (Array.isArray(j.pieces) ? j.pieces : []).slice(0, LIMITS.pieces).map(q => cleanPiece(q, X, Z)).filter(Boolean) };
 }
 // Text in, park out. Throws a plain sentence if it isn't one of ours.
 export function readPark(text) {
   if (typeof text !== 'string' || text.length > LIMITS.bytes) throw Error('That file is too big to be a Fingerplant park.'); let j; try { j = JSON.parse(text); } catch { throw Error('This isn’t a Fingerplant park.'); }
-  if (!j || typeof j !== 'object' || Array.isArray(j) || typeof j.fingerplant !== 'number' || !Array.isArray(j.pieces)) throw Error('This isn’t a Fingerplant park.'); if (j.fingerplant > 2) throw Error('This park was made with a newer version. Update the game to ride it.'); return cleanPark(j);
+  if (!j || typeof j !== 'object' || Array.isArray(j) || typeof j.fingerplant !== 'number' || !Array.isArray(j.pieces)) throw Error('This isn’t a Fingerplant park.'); if (j.fingerplant > 3) throw Error('This park was made with a newer version. Update the game to ride it.'); return cleanPark(j);
 }
 export const writePark = p => JSON.stringify(cleanPark(p));
 
@@ -158,7 +159,7 @@ export function expand(q, x0 = q.x, z0 = q.z, deg = q.r, y = 0) {
   const box = (u, v, L, W, H, o = {}) => { const k = q.up || 0; return add('box', u, v, 0, L, W, { H, sh: k / L, prof: [[0, H], [L, H + k]], ...o }); };
   const prof = (P, W, o = {}, v = 0, u0 = null) => { const L = P[P.length - 1][0]; return add('prof', u0 === null ? 0 : u0 + L / 2, v, 0, L, W, { prof: P, H: Math.max(...P.map(p => p[1])), ...o }); };
   const edge = (u0, v0, u1, v1, y0, y1, nu, nv, nm) => { const A = wor(u0, v0), B = wor(u1, v1), n = [nu * CX - nv * CZ, nu * CZ + nv * CX]; edges.push({ a: [A[0], y + y0, A[1]], b: [B[0], y + y1, B[1]], n, name: nm }); };
-  const sides = (p, nm, ends) => { const e = .003, u0 = p.lu - p.L / 2, u1 = p.lu + p.L / 2, v0 = p.lv - p.W / 2, v1 = p.lv + p.W / 2, h = p.H + .001 + (p.dy || 0), g = h + (p.sh || 0) * p.L; edge(u0 + .005, v0 + e, u1 - .005, v0 + e, h, g, 0, -1, nm); edge(u0 + .005, v1 - e, u1 - .005, v1 - e, h, g, 0, 1, nm); if (ends) { edge(u0 + e, v0 + .005, u0 + e, v1 - .005, h, h, -1, 0, nm); edge(u1 - e, v0 + .005, u1 - e, v1 - .005, g, g, 1, 0, nm); } };
+  const sides = (p, nm, ends) => { const e = .003, u0 = p.lu - p.L / 2, u1 = p.lu + p.L / 2, v0 = p.lv - p.W / 2, v1 = p.lv + p.W / 2, h = p.H + .001 + (p.dy || 0), g = h + (p.sh || 0) * p.L; edge(u0 + .001, v0 + e, u1 - .001, v0 + e, h, g, 0, -1, nm); edge(u0 + .001, v1 - e, u1 - .001, v1 - e, h, g, 0, 1, nm); if (ends) { edge(u0 + e, v0 + .005, u0 + e, v1 - .005, h, h, -1, 0, nm); edge(u1 - e, v0 + .005, u1 - e, v1 - .005, g, g, 1, 0, nm); } };
   const tube = (P, v, nm, c = q.c) => tubes.push({ name: nm, c, loc: P.map(([u, h]) => [u, h, v]), pts: P.map(([u, h]) => { const [X, Z] = wor(u, v); return [X, y + h, Z]; }) });
   const run3 = (P, nm, c = q.c, o = {}) => tubes.push({ name: nm, c, loc: P, pts: P.map(([u, h, v]) => { const [X, Z] = wor(u, v); return [X, y + h, Z]; }), ...o }), along = (P, u0, v, hw, nm) => { for (const s of [-1, 1]) for (let i = 1; i < P.length; i++) edge(u0 + P[i - 1][0], v + s * (hw - .003), u0 + P[i][0], v + s * (hw - .003), P[i - 1][1] + .001, P[i][1] + .001, 0, s, nm); };
   const LY = .0065, lip = (nm, P, closed) => lips.push({ name: nm, closed: !!closed, loc: P, q: P.map(([u, v, h, nu, nv]) => { const [X, Z] = wor(u, v); return [X, y + h + LY, Z, nu * CX - nv * CZ, nu * CZ + nv * CX]; }) });
@@ -278,17 +279,35 @@ export function expand(q, x0 = q.x, z0 = q.z, deg = q.r, y = 0) {
   return { q, y, parts, tubes, edges, lips };
 }
 
+// where a piece ends up if you just set it down: on a flat top when most of it is over one, or with its low end on the ground when it leans
+export function restOn(height, q) {
+  const [L, W] = foot(q), a = q.r * PI / 180, c = Math.cos(a), s = Math.sin(a), m = L / 2 - .012, n = W / 2 - .006, rail = isRail(q.t), S = (rail ? expand(q, 0, 0, 0).tubes.flatMap(t => [t.loc[0], t.loc[t.loc.length - 1]]).map(([u, , v]) => [u * .985, v]) : [-1, 0, 1].flatMap(i => [-1, 0, 1].map(k => [i * m, k * n]))).map(([u, v]) => height(q.x + u * c - v * s, q.z + u * s + v * c)), lo = Math.min(...S), hi = Math.max(...S);
+  if (q.up) return { y: height(q.x - m * c, q.z - m * s), lo }; const on = S.filter(h => hi - h < .002).length; return { y: hi > .005 && (rail ? on === S.length : on >= 5 && hi - S[4] < .002) ? hi : 0, lo };
+}
+
+// the ends of ledges and rails, so they can be linked up: where each end is, which way it points (degrees) and how tall it is there
+const LINK = { ledge: 'L', arc: 'L', planter: 'L', slant: 'L', hubba: 'L', curb: 'C', rail: 'R', curve: 'R', srail: 'R', down: 'R', kink: 'R', dkink: 'R', drail: 'D' };
+export const linkKind = t => LINK[t] || null;
+export function endsOf(q) {
+  if (!LINK[q.t]) return []; const m = foot(q)[0] / 2, h = q.h || .028; if (q.up) return []; switch (q.t) {
+    case 'arc': { const k = q.f + q.w / 2 - m; return [{ u: k, v: -m, a: 270, h }, { u: -m, v: k, a: 180, h }]; }
+    case 'curve': { const t = q.a * PI / 360, u0 = q.f * (1 + Math.cos(t)) / 2, u = q.f * Math.cos(t) - u0, v = q.f * Math.sin(t); return [{ u, v: -v, a: 270 - q.a / 2, h }, { u, v, a: 90 + q.a / 2, h }]; }
+    case 'srail': { const g = (q.k ? 1 : -1) * q.g / 2; return [{ u: -m, v: -g, a: 180, h }, { u: m, v: g, a: 0, h }]; }
+    case 'slant': case 'hubba': case 'down': case 'kink': case 'dkink': return [{ u: -m, v: 0, a: 180, h: Math.max(q.h, q.e) }, { u: m, v: 0, a: 0, h: Math.min(q.e, q.h) }];
+    default: return [{ u: -m, v: 0, a: 180, h }, { u: m, v: 0, a: 0, h }]; }
+}
+
 // ---------- a whole park, ready to ride
 export function makeKit(park) {
   const [X1, Z1] = park.size, B = 5, NB = Math.ceil(X1 * B), MB = Math.ceil(Z1 * B), BIN = Array.from({ length: NB * MB }, () => []), PARTS = [], SETS = new Array(park.pieces.length), RAILS = [], TUBES = [];
   const at = (x, z) => BIN[Math.floor(cl(z, 0, Z1 - 1e-6) * B) * NB + Math.floor(cl(x, 0, X1 - 1e-6) * B)], height = (x, z) => { let y = 0; for (const p of at(x, z)) if (p.inn(x, z)) { const h = p.h(x, z); if (h > y) y = h; } return y; };
   // big things go down first; anything smaller that sits wholly on a flat top is lifted onto it
   const area = q => { const [a, b] = foot(q); return isRail(q.t) ? 0 : a * b; }; for (const i of park.pieces.map((_, i) => i).sort((a, b) => area(park.pieces[b]) - area(park.pieces[a]) || a - b)) {
-    const q = park.pieces[i], [L, W] = foot(q), a = q.r * PI / 180, c = Math.cos(a), s = Math.sin(a), m = L / 2 - .012, n = W / 2 - .006, S = (isRail(q.t) ? expand(q, 0, 0, 0).tubes.flatMap(t => [t.loc[0], t.loc[t.loc.length - 1]]).map(([u, , v]) => [u * .985, v]) : [-1, 0, 1].flatMap(i => [-1, 0, 1].map(k => [i * m, k * n]))).map(([u, v]) => height(q.x + u * c - v * s, q.z + u * s + v * c)), lo = Math.min(...S), hi = Math.max(...S), ye = q.up ? height(q.x - m * c, q.z - m * s) : hi - lo < .002 && lo > .005 ? lo : 0, e = expand(q, q.x, q.z, q.r, ye);
-    SETS[i] = e; for (const p of e.parts) { PARTS.push(p); for (let i = Math.max(0, Math.floor((p.x0 - .04) * B)); i <= Math.min(NB - 1, Math.floor((p.x1 + .04) * B)); i++) for (let j = Math.max(0, Math.floor((p.z0 - .04) * B)); j <= Math.min(MB - 1, Math.floor((p.z1 + .04) * B)); j++) BIN[j * NB + i].push(p); } TUBES.push(...e.tubes); }
-  for (const t of TUBES) for (let i = 1; i < t.pts.length; i++) RAILS.push([...t.pts[i - 1], ...t.pts[i], t.name]);
+    const q = park.pieces[i], under = restOn(height, q), y = q.y ?? under.y, e = expand(q, q.x, q.z, q.r, y); e.drop = q.y === undefined ? 0 : Math.max(0, Math.round((y - under.lo) * 1000) / 1000);
+    for (const o of [...e.tubes, ...e.edges]) o.kin = linkKind(q.t) || undefined; SETS[i] = e; for (const p of e.parts) { PARTS.push(p); for (let i = Math.max(0, Math.floor((p.x0 - .04) * B)); i <= Math.min(NB - 1, Math.floor((p.x1 + .04) * B)); i++) for (let j = Math.max(0, Math.floor((p.z0 - .04) * B)); j <= Math.min(MB - 1, Math.floor((p.z1 + .04) * B)); j++) BIN[j * NB + i].push(p); } TUBES.push(...e.tubes); }
+  for (const t of TUBES) for (let i = 1; i < t.pts.length; i++) { const r = [...t.pts[i - 1], ...t.pts[i], t.name]; r[10] = t.kin; RAILS.push(r); }
   // an edge only counts where there's a drop beside it
-  for (const e of SETS.flatMap(s => s.edges)) { const { a, b, n } = e, K = 24, g = k => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); let from = -1; for (let i = 0; i <= K; i++) { const p = i < K ? g((i + .5) / K) : null, X = p && p[0] + n[0] * .02, Z = p && p[2] + n[1] * .02, open = p && height(X, Z) < p[1] - .012; if (open && from < 0) from = i; if (!open && from >= 0) { if (i - from > 1) RAILS.push([...g(from / K), ...g(i / K), e.name]); from = -1; } } }
+  for (const e of SETS.flatMap(s => s.edges)) { const { a, b, n } = e, K = 24, g = k => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k); let from = -1; for (let i = 0; i <= K; i++) { const p = i < K ? g((i + .5) / K) : null, X = p && p[0] + n[0] * .02, Z = p && p[2] + n[1] * .02, open = p && height(X, Z) < p[1] - .012; if (open && from < 0) from = i; if (!open && from >= 0) { if (i - from > 1) { const r = [...g(from / K), ...g(i / K), e.name]; r[10] = e.kin; RAILS.push(r); } from = -1; } } }
   const top = (x, z) => { let b = null, y = -1; for (const p of at(x, z)) if (p.curve && p.inn(x, z, .022)) { const h = p.h(x, z); if (h > y && p.curve(x, z)) { y = h; b = p; } } return b; };
   const isCurve = (x, z) => { const p = top(x, z); return !!p && height(x, z) < p.y + p.H + .02; }, rampAt = (x, z) => { let b = null; for (const p of at(x, z)) if (p.ramp && p.inn(x, z, .03)) { const r = p.ramp(x, z); if (r && (!b || Math.abs(r.depth) < Math.abs(b.depth))) b = r; } return b; };
   return { X1, Z1, cut: park.cut || null, PARTS, SETS, RAILS, TUBES, LIPS: joinLips(SETS.flatMap(s => s.lips)), height, isCurve, rampAt, at };

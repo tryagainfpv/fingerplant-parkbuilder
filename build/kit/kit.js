@@ -99,6 +99,7 @@ export const COLORS = { red: '#d8302a', orange: '#ff7418', yellow: '#ffbe18', gr
 // what some things are made of whatever colour you pick
 export const STUFF = { leaf: '#3f7f36', leaf2: '#69a044', soil: '#3d2b1f', water: '#58b7d4', kraft: '#bd9160', paper: '#f1e9d6', stone: '#bdb9ae', trunk: '#6d5138', glow: '#fff1c9' };
 export const FLOORS = { maple: 'Maple', birch: 'Birch', concrete: 'Concrete', slate: 'Slate' };
+export const PLACES = { in: 'Inside', out: 'Outside' };
 export const LIMITS = { bytes: 200000, pieces: 300, name: 28, by: 20, x: [2, 14], z: [2, 10] };
 // the three parks you can start from. A cut is a corner taken out, which is what makes the big one an L: nothing past that x, before that z
 export const SIZES = { small: { name: 'Small', size: [6, 4], cut: null, start: [.4, 2] }, medium: { name: 'Medium', size: [9, 6], cut: null, start: [.5, 3] }, large: { name: 'Large L', size: [14, 10], cut: [5.5, 5], start: [.5, 7.5] } };
@@ -119,13 +120,13 @@ export function cleanPiece(q, X = 14, Z = 10) {
 }
 export function cleanPark(j) {
   const X = num(j.size && j.size[0], ...LIMITS.x, 6), Z = num(j.size && j.size[1], ...LIMITS.z, 4), s = Array.isArray(j.start) ? j.start : [], cut = Array.isArray(j.cut) && X >= 4 && Z >= 4 ? [num(j.cut[0], 1.5, X - 1.5, X / 2), num(j.cut[1], 1.5, Z - 1.5, Z / 2)] : null, st = onFloor({ size: [X, Z], cut }, num(s[0], 0, X, .4), num(s[1], 0, Z, Z / 2), .1, .1);
-  return { fingerplant: Array.isArray(j.pieces) && j.pieces.some(q => q && typeof q.y === 'number') ? 3 : 2, id: typeof j.id === 'string' && /^[a-z0-9]{6,24}$/.test(j.id) ? j.id : newId(), name: words(j.name, LIMITS.name) || 'My park', by: words(j.by, LIMITS.by), size: [X, Z], ...(cut ? { cut } : {}), floor: typeof j.floor === 'string' && has(FLOORS, j.floor) ? j.floor : 'maple',
+  return { fingerplant: j.place === 'out' ? 4 : Array.isArray(j.pieces) && j.pieces.some(q => q && typeof q.y === 'number') ? 3 : 2, id: typeof j.id === 'string' && /^[a-z0-9]{6,24}$/.test(j.id) ? j.id : newId(), name: words(j.name, LIMITS.name) || 'My park', by: words(j.by, LIMITS.by), size: [X, Z], ...(cut ? { cut } : {}), floor: typeof j.floor === 'string' && has(FLOORS, j.floor) ? j.floor : 'maple', ...(j.place === 'out' ? { place: 'out' } : {}), /* only said when it's outside, so every indoor park still opens in the older game */
     start: [...st, Math.round(num(s[2], -3600, 3600, 0)) % 360], pieces: (Array.isArray(j.pieces) ? j.pieces : []).slice(0, LIMITS.pieces).map(q => cleanPiece(q, X, Z)).filter(Boolean) };
 }
 // Text in, park out. Throws a plain sentence if it isn't one of ours.
 export function readPark(text) {
   if (typeof text !== 'string' || text.length > LIMITS.bytes) throw Error('That file is too big to be a Fingerplant park.'); let j; try { j = JSON.parse(text); } catch { throw Error('This isn’t a Fingerplant park.'); }
-  if (!j || typeof j !== 'object' || Array.isArray(j) || typeof j.fingerplant !== 'number' || !Array.isArray(j.pieces)) throw Error('This isn’t a Fingerplant park.'); if (j.fingerplant > 3) throw Error('This park was made with a newer version. Update the game to ride it.'); return cleanPark(j);
+  if (!j || typeof j !== 'object' || Array.isArray(j) || typeof j.fingerplant !== 'number' || !Array.isArray(j.pieces)) throw Error('This isn’t a Fingerplant park.'); if (j.fingerplant > 4) throw Error('This park was made with a newer version. Update the game to ride it.'); return cleanPark(j);
 }
 export const writePark = p => JSON.stringify(cleanPark(p));
 
